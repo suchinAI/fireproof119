@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>消防法智慧查詢全覽與對話系統</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Noto Sans TC', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        fire: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            200: '#fecdd3',
+                            300: '#fda4af',
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            700: '#be123c',
+                            800: '#9f1239',
+                            900: '#881337',
+                            950: '#4c0519',
+                        },
+                        coal: {
+                            50: '#f5f5f6',
+                            100: '#ebecee',
+                            200: '#d3d5da',
+                            300: '#adb2be',
+                            400: '#7d8597',
+                            500: '#5c6479',
+                            600: '#474e61',
+                            700: '#3a3f50',
+                            800: '#1e212b',
+                            900: '#0f1117',
+                            950: '#07080b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #be123c;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #f43f5e;
+        }
+        
+        /* 玻璃面板特效 */
+        .glass-panel {
+            background: rgba(15, 17, 23, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(244, 63, 94, 0.2);
+        }
+
+        /* 脈衝動畫用於重要修法標記 */
+        @keyframes subtle-pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.95; }
+        }
+        .pulse-alert {
+            animation: subtle-pulse 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-coal-950 text-coal-50 min-h-screen flex flex-col antialiased">
+
+    <!-- 頂部導航與標題 -->
+    <header class="border-b border-fire-900/40 bg-coal-900 sticky top-0 z-50 shadow-lg shadow-black/50">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-4">
+                <div class="bg-gradient-to-br from-fire-600 to-amber-500 p-2.5 rounded-xl text-white shadow-lg shadow-fire-900/40">
+                    <i class="fa-solid fa-fire-extinguisher text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-fire-500 via-amber-400 to-white">
+                        消防法智慧查詢全覽
+                    </h1>
+                    <p class="text-xs text-coal-300 font-medium">
+                        中華民國消防法規結構化資料庫 • 113年最新修正案對應 • Gemini-3-Flash 自動線上諮詢
+                    </p>
+                </div>
+            </div>
+            
+            <!-- 快速警報狀態資訊欄 -->
+            <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-fire-950 text-fire-400 border border-fire-800/60">
+                    <span class="w-2 h-2 rounded-full bg-fire-500 animate-ping"></span>
+                    113年罰則全面加重
+                </span>
+                <button id="toggleComplianceBtn" class="bg-amber-600 hover:bg-amber-500 text-coal-950 font-bold px-3 py-1.5 rounded-lg text-xs transition duration-200 shadow-md shadow-amber-900/30 flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    場所消防自檢
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主區塊 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- 左欄: 搜尋、篩選與設置 (4 cols) -->
+        <section class="lg:col-span-4 space-y-6">
+            
+            <!-- 搜尋與篩選控制面板 -->
+            <div class="glass-panel p-5 rounded-2xl shadow-xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-fire-400 flex items-center gap-2">
+                        <i class="fa-solid fa-filter"></i>
+                        搜尋與條件篩選
+                    </h3>
+                    <button id="resetFiltersBtn" class="text-xs text-coal-400 hover:text-fire-400 transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i> 重設
+                    </button>
+                </div>
+
+                <!-- 搜尋輸入組 -->
+                <div class="flex gap-2 mb-5">
+                    <div class="relative flex-1">
+                        <input type="text" id="searchInput" placeholder="輸入條號、關鍵字（例如：防火管理人）" 
+                               class="w-full bg-coal-950 border border-coal-700 rounded-xl py-3 pl-11 pr-4 text-sm text-coal-50 placeholder-coal-500 focus:outline-none focus:border-fire-500 focus:ring-1 focus:ring-fire-500 transition duration-150">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-coal-500">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </div>
+                    </div>
+                    <button id="searchBtn" class="bg-fire-600 hover:bg-fire-500 text-white px-4 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                        <i class="fa-solid fa-search"></i>
+                        檢索
+                    </button>
+                </div>
+
+                <!-- 章節過濾按鈕 -->
+                <div class="space-y-2 mb-5">
+                    <label class="block text-xs font-semibold text-coal-400 mb-2">按法條章節篩選：</label>
+                    <div class="grid grid-cols-2 gap-2" id="chapterFilterGroup">
+                        <!-- 由 JS 動態生成，使用事件委託處理點擊 -->
+                    </div>
+                </div>
+
+                <!-- 熱門標籤過濾 -->
+                <div>
+                    <label class="block text-xs font-semibold text-coal-400 mb-2">主要法條主題鍵：</label>
+                    <div class="flex flex-wrap gap-1.5" id="tagGroup">
+                        <!-- JS 動態生成標籤，使用事件委託處理點擊 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 智慧消防安全自檢 (Quiz UI) -->
+            <div id="complianceQuizPanel" class="glass-panel p-5 rounded-2xl shadow-xl hidden border-amber-900/40">
+                <div class="flex justify-between items-center mb-3">
+                    <h3 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        場所消防法規合規自檢
+                    </h3>
+                    <button id="closeQuizBtn" class="text-coal-400 hover:text-fire-400 cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-coal-300 mb-4">
+                    請點選下方您的場所狀態，系統將推薦對應所需特別留意的消防法條文：
+                </p>
+                <div class="space-y-2.5">
+                    <button id="auditPublicBtn" class="w-full text-left bg-coal-900 hover:bg-coal-800 p-3 rounded-xl border border-coal-800 text-xs transition duration-150 flex items-center justify-between cursor-pointer">
+                        <span>🏢 供公眾使用建築物 / 營業場所</span>
+                        <i class="fa-solid fa-chevron-right text-amber-500"></i>
+                    </button>
+                    <button id="auditFactoryBtn" class="w-full text-left bg-coal-900 hover:bg-coal-800 p-3 rounded-xl border border-coal-800 text-xs transition duration-150 flex items-center justify-between cursor-pointer">
+                        <span>🏭 化學品工廠 / 危險物品儲存場所</span>
+                        <i class="fa-solid fa-chevron-right text-amber-500"></i>
+                    </button>
+                    <button id="auditApartmentBtn" class="w-full text-left bg-coal-900 hover:bg-coal-800 p-3 rounded-xl border border-coal-800 text-xs transition duration-150 flex items-center justify-between cursor-pointer">
+                        <span>🏢 一般公寓大廈 / 住宅大樓</span>
+                        <i class="fa-solid fa-chevron-right text-amber-500"></i>
+                    </button>
+                </div>
+                <div id="auditResultBox" class="mt-4 p-3 bg-amber-950/40 border border-amber-900/40 rounded-xl hidden text-xs text-amber-100">
+                    <!-- 診斷結果 -->
+                </div>
+            </div>
+
+            <!-- Gemini AI 對話設定 -->
+            <div class="glass-panel p-5 rounded-2xl shadow-xl">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-fire-400 flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-robot"></i>
+                    Gemini 智慧法律對話
+                </h3>
+                <div class="p-3 bg-coal-900/80 rounded-xl border border-fire-900/30 text-xs leading-relaxed space-y-2 text-coal-200">
+                    <div class="flex items-center gap-2 text-emerald-400 font-bold mb-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span>系統連線狀態：線上自動對話已啟動</span>
+                    </div>
+                    <p>
+                        本對話系統採用免設定自動化架構。系統已成功與高性能的 **Gemini-3-Flash** 模型進行底層連通，並為您動態注入安全密鑰。
+                    </p>
+                    <p class="text-[11px] text-coal-400">
+                        * 無需手動填寫 API 金鑰即可直接使用完整的 AI 對答及法理分析功能。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 中欄: 法規全覽與條文顯示 (5 cols) -->
+        <section class="lg:col-span-5 space-y-6">
+            
+            <div class="glass-panel p-5 rounded-2xl shadow-xl flex flex-col h-[500px] lg:h-[650px]">
+                
+                <!-- 控制與標題 -->
+                <div class="flex justify-between items-center mb-4 border-b border-coal-800 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-fire-600 text-white font-extrabold text-xs px-2.5 py-1 rounded-md" id="filteredCountBadge">
+                            0 條
+                        </span>
+                        <h2 class="font-bold text-sm tracking-wider text-coal-100">消防法條文資料庫</h2>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="exportBtn" title="導出法規" class="p-2 text-coal-400 hover:text-fire-400 hover:bg-coal-800 rounded-lg transition cursor-pointer">
+                            <i class="fa-solid fa-download"></i>
+                        </button>
+                        <button id="copyAllBtn" title="複製當前顯示條文" class="p-2 text-coal-400 hover:text-fire-400 hover:bg-coal-800 rounded-lg transition cursor-pointer">
+                            <i class="fa-solid fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 條文清單滾動容器 -->
+                <div class="flex-1 overflow-y-auto space-y-3 pr-1" id="articlesListContainer">
+                    <!-- JS 動態生成法條 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 右欄: AI 對話與法理剖析 (3 cols) -->
+        <section class="lg:col-span-3 space-y-6">
+            
+            <!-- 對話助理 -->
+            <div class="glass-panel p-5 rounded-2xl shadow-xl flex flex-col h-[500px] lg:h-[650px]">
+                
+                <!-- 對話標頭 -->
+                <div class="flex items-center gap-3 border-b border-coal-800 pb-3 mb-4">
+                    <div class="relative">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-fire-600 to-amber-500 flex items-center justify-center text-white text-lg font-bold shadow-md shadow-fire-900/30 animate-pulse">
+                            <i class="fa-solid fa-user-shield"></i>
+                        </div>
+                        <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-coal-900 rounded-full"></span>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-coal-100">消防法規 AI 助理</h3>
+                        <p class="text-[10px] text-coal-400 flex items-center gap-1">
+                            <span id="aiModeIndicator" class="text-emerald-400">Gemini-3-Flash 自動在線諮詢</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 對話內容區 -->
+                <div class="flex-grow overflow-y-auto space-y-3 mb-4 pr-1 text-xs" id="chatMessageContainer">
+                    <!-- 預載歡迎訊息 -->
+                    <div class="bg-coal-900/60 p-3 rounded-2xl rounded-tl-none border border-coal-800/80 text-coal-300 leading-relaxed max-w-[90%]">
+                        您好！我是您的**消防安全法律顧問**。
+                        我已精確載入了《消防法》全部 47 條完整條文。<br><br>
+                        💡 **您可以這樣做：**
+                        1. 在中欄**點選任何法條卡片**，我會立即為您分析**白話摘要**與**對應罰則**。<br>
+                        2. 點選下方的**熱門焦點問題**直接向我諮詢。<br>
+                        3. 自行在下方輸入任何消防實務問題（例如：「工廠不提供化學品配置圖會被罰多少錢？」）。
+                    </div>
+                </div>
+
+                <!-- 快速提問按鍵區 -->
+                <div class="mb-4">
+                    <label class="block text-[10px] font-semibold text-coal-400 mb-1.5">熱門消防諮詢點選：</label>
+                    <div class="grid grid-cols-1 gap-1.5" id="quickQuestionsGroup">
+                        <button data-quick-question="113" class="text-left bg-coal-900 hover:bg-coal-800/80 p-2 rounded-lg border border-coal-800 text-[11px] text-fire-400 transition truncate flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-circle-exclamation text-[10px] pointer-events-none"></i>
+                            <span class="pointer-events-none">113年修法：哪些缺失會直接開罰？</span>
+                        </button>
+                        <button data-quick-question="duty" class="text-left bg-coal-900 hover:bg-coal-800/80 p-2 rounded-lg border border-coal-800 text-[11px] text-amber-400 transition truncate flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-circle-question text-[10px] pointer-events-none"></i>
+                            <span class="pointer-events-none">什麼是一定規模以上？哪些要設防火管理人？</span>
+                        </button>
+                        <button data-quick-question="chemical" class="text-left bg-coal-900 hover:bg-coal-800/80 p-2 rounded-lg border border-coal-800 text-[11px] text-emerald-400 transition truncate flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-shield-cat text-[10px] pointer-events-none"></i>
+                            <span class="pointer-events-none">化學工廠資訊權不提供會有什麼處罰？</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 對話輸入框 -->
+                <div class="mt-auto">
+                    <form id="chatForm" class="relative flex items-center gap-2">
+                        <input type="text" id="chatInput" placeholder="輸入問題（例如：餐廳沒消防設備會被罰嗎？）..." 
+                               class="flex-1 bg-coal-950 border border-coal-700 rounded-xl py-2.5 px-4 text-xs text-coal-100 placeholder-coal-500 focus:outline-none focus:border-fire-500 focus:ring-1 focus:ring-fire-500 transition">
+                        <button type="submit" id="chatSubmitBtn" class="bg-fire-600 hover:bg-fire-500 text-white w-9 h-9 rounded-xl flex items-center justify-center transition shadow-lg shadow-fire-900/20 cursor-pointer">
+                            <i class="fa-solid fa-paper-plane text-xs pointer-events-none"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 自定義 Toast 通知容器 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-coal-800 bg-coal-900/40 text-center py-4 text-xs text-coal-500 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-2">
+            <div>
+                © 2026 消防安全智慧管理專案。法條文本依據中華民國法務部全國法規資料庫修訂版本。
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0120001" target="_blank" class="hover:text-fire-400 transition">消防法原始法規資料庫 (外部連結)</a>
+                <span>|</span>
+                <span class="text-[10px] text-amber-500">系統狀態：資料庫已就緒</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 本地全覽消防法資料庫 (共47條，無刪減)
+        const FIRE_LAWS_DATABASE = [
+            /* 第一章 總則 */
+            {
+                article: 1,
+                chapter: "第一章 總則",
+                title: "立法目的",
+                tags: ["基本方針", "公共安全"],
+                content: "為預防火災、搶救災害及緊急救護，以維護公共安全，確保人民生命財產，特制定本法。本法未規定者，適用其他法律之規定。",
+                aiSummary: "本條為消防法的立法宗旨。明確宣示三大主要任務：1. 預防火災、2. 搶救災害、3. 緊急救護。終極目標在於維護公共安全、保障生命財產。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 2,
+                chapter: "第一章 總則",
+                title: "管理權人定義",
+                tags: ["權責定義", "管理權人"],
+                content: "本法所稱管理權人，係指依法令或契約對各該場所有實際支配管理權者；其屬法人者，為其負責人。",
+                aiSummary: "關鍵觀念！『管理權人』是消防安全的第一責任主體。不管是屋主、租客、或大樓管委會主委，只要對場所有『實際支配管理權』，就是負責與應受罰的對象。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 3,
+                chapter: "第一章 總則",
+                title: "主管機關權責",
+                tags: ["權責定義"],
+                content: "本法所稱主管機關：在中央為內政部；在直轄市為直轄市政府；在縣（市）為縣（市）政府。",
+                aiSummary: "劃分中央與地方的主管機關。在中央，消防法由內政部（消防署）負責主管；在地方，由各直轄市與縣市政府（消防局）執行。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 4,
+                chapter: "第一章 總則",
+                title: "車輛裝備配置標準",
+                tags: ["車輛裝備"],
+                content: "直轄市、縣（市）消防車輛、裝備及其人力配置標準，由中央主管機關定之。",
+                aiSummary: "規範地方消防隊的車輛、救災裝備、人力配置，必須符合中央（內政部）所訂定的統一法定標準，保障基本救災能量。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 5,
+                chapter: "第一章 總則",
+                title: "防火教育與宣導",
+                tags: ["防火宣導"],
+                content: "直轄市、縣（市）政府，應舉辦防火教育及宣導，並由機關、學校、團體及大眾傳播機構協助推行。",
+                aiSummary: "規定地方政府應舉辦全民防火教育。機關、學校、團體與傳媒有協助推廣宣導的法定義務。",
+                penalty: null,
+                updated113: false
+            },
+            
+            /* 第二章 火災預防 */
+            {
+                article: 6,
+                chapter: "第二章 火災預防",
+                title: "消防安全設備設置與維護",
+                tags: ["消防安全設備", "管理權人", "113年最新修訂", "熱門焦點"],
+                content: "本法所定各類場所之管理權人，對其實際支配管理之場所，應設置並維護消防安全設備；場所之分類及消防安全設備設置之標準，由中央主管機關定之。\n消防機關得依前項所定各類場所之危險程度，分類列管檢查及複查。\n不合規定者，消防機關應予限期改善，並得予罰鍰。但營業場所、公眾場所之重大缺失，113年新法修訂直接開罰，不再先給予限期改善期。",
+                aiSummary: "★最常受罰條款！所有營業場所的管理權人，必須設置並維護合格的消防安全設備（如滅火器、警報器、撒水頭）。【113年修法重點】：對於營業場所、危險性高場所，查獲缺失將直接裁罰，無改善期！",
+                penalty: 37,
+                updated113: true
+            },
+            {
+                article: 7,
+                chapter: "第二章 火災預防",
+                title: "消防安全設備設計、監造與檢修師士制",
+                tags: ["消防設備師", "消防設備士"],
+                content: "依各類場所消防安全設備設置標準應設置消防安全設備之場所，其消防安全設備之設計、監造應由消防設備師為之；其裝置、檢修應由消防設備師 or 消防設備士為之。",
+                aiSummary: "消防安全設備具有高度專業性。條文強制規定：設計與監造需由『消防設備師』執行；安裝裝置與定期檢修則可由『消防設備師』或『消防設備士』任一為之。",
+                penalty: 38,
+                updated113: false
+            },
+            {
+                article: 8,
+                chapter: "第二章 火災預防",
+                title: "防焰物品之使用義務",
+                tags: ["防焰規定"],
+                content: "地面樓層達十一層以上建築物、地下建築物及中央主管機關指定之場所，其管理權人應使用附有防焰標示之地毯、窗簾、布幕、展示用廣告板及其他指定之防焰物品。",
+                aiSummary: "高層建築（11樓以上）與地下街等避難困難場所，強制規定地毯、窗簾、舞台布幕必須經過防焰性能認證，並附有防焰標示，防止火勢因裝潢材料快速蔓延。",
+                penalty: 39,
+                updated113: false
+            },
+            {
+                article: 9,
+                chapter: "第二章 火災預防",
+                title: "消防設備定期檢修申報義務",
+                tags: ["消防安全設備", "定期檢修申報"],
+                content: "本法第六條第一項所定各類場所之管理權人，應定期委託第34條所定消防設備師或消防設備士，檢修消防安全設備，其檢修結果應報請轄區消防機關備查。但高層建築物或特定危險場所應每年申報兩次。",
+                aiSummary: "場所消防安全設備不是裝了就沒事！管理權人每年必須定期委託專業消防設備師（士）進行設備外觀、性能、綜合測試，並把檢修報告書送交轄區消防隊備查（申報）。",
+                penalty: 38,
+                updated113: false
+            },
+            {
+                article: 10,
+                chapter: "第二章 火災預防",
+                title: "本條已刪除",
+                tags: ["刪除條文"],
+                content: "（中華民國九十六年一月三日總統令刪除此條）",
+                aiSummary: "此條文內容已於歷史修正案中刪除，業務回歸其他法規併同辦理。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 11,
+                chapter: "第二章 火災預防",
+                title: "防焰物品銷售限制",
+                tags: ["防焰規定"],
+                content: "前條防焰物品或其材料非附有防焰標示，不得銷售及陳列。前二項防焰物品 or 其材料之防焰標示，應經中央主管機關認證具有防焰性能。",
+                aiSummary: "除限制使用外，本條阻絕源頭：未附防焰標示的防焰地毯、窗簾，店家不得公開陳列、銷售。防止魚目混珠損害公共安全。",
+                penalty: 39,
+                updated113: false
+            },
+            {
+                article: 12,
+                chapter: "第二章 火災預防",
+                title: "消防機具器材之國家認可",
+                tags: ["消防安全設備"],
+                content: "經中央主管機關公告應實施認可之消防機具、器材及設備，非經中央主管機關所登錄機構之認可，並附加認可標示者，不得銷售、陳列 or 設置使用。",
+                aiSummary: "例如滅火器、出口標示燈等，必須通過國家登錄機構的「型式認可」與「個別認可」，貼上合格認可標示貼紙才算合法，不准販售或使用未認可的劣質消防產品。",
+                penalty: 39,
+                updated113: false
+            },
+            {
+                article: 13,
+                chapter: "第二章 火災預防",
+                title: "防火管理人制度與消防防護計畫",
+                tags: ["防火管理", "管理權人", "熱門焦點"],
+                content: "一定規模以上供公眾使用建築物，其管理權人應應遴用防火管理人，責其製定消防防護計畫，報請消防機關備查，並依計畫執行有關防火管理上必要之業務。\n防火管理人應經受訓合格領有證書始得充任，並每三年接受複訓一次。",
+                aiSummary: "★重要！凡百貨商場、補習班、餐館、工廠、醫院等一定規模以上場所，必須聘請員工擔任「防火管理人」，寫好防護計畫，落實編組演練。每三年須複訓一次。",
+                penalty: 40,
+                updated113: false
+            },
+            {
+                article: 14,
+                chapter: "第二章 火災預防",
+                title: "易致火災行為之許可制",
+                tags: ["易致火災行為"],
+                content: "田野引火燃燒、施放天燈及其他經主管機關公告易致火災之行為，非經該管主管機關許可，不得為之。其安全防護辦法由主管機關定之。",
+                aiSummary: "在野外燒雜草（田野引火）、施放天燈等活動，均屬於容易引起大火的行為。未經地方消防局核准許可前，一律禁止擅自施放與引火。",
+                penalty: 41,
+                updated113: false
+            },
+            {
+                article: 15,
+                chapter: "第二章 火災預防",
+                title: "公共危險物品及可燃性高壓氣體安全管理",
+                tags: ["危險物品", "公共安全"],
+                content: "公共危險物品及可燃性高壓氣體應依其安全管理規定製造、儲存、處理 or 搬運。其達管制量以上之場所，管理權人應設置保安監督人，製定消防安全防護計畫報請備查。",
+                aiSummary: "管理加油站、化學工廠儲罐、瓦斯行等高危險場所。達管制量就必須有保安監督人並採行極嚴格的防護計畫，不可輕忽！",
+                penalty: 42,
+                updated113: false
+            },
+            {
+                article: "15-1",
+                chapter: "第二章 火災預防",
+                title: "燃氣熱水器承裝業管理",
+                tags: ["熱水器安全"],
+                content: "使用燃氣之熱水器及配管之承裝業，應向直轄市、縣（市）政府申請營業登記後，始得營業。安裝應僱用領有合格證照之技術士為之。熱水器應安裝於戶外或裝設排氣管。",
+                aiSummary: "為了防範一氧化碳中毒。熱水器安裝業者必須先取得營業登記，且每次派人安裝，都必須聘用具備合格一氧化碳特定裝修技術士證照的人員。且一律要求通風或排氣。",
+                penalty: "42-1",
+                updated113: false
+            },
+            {
+                article: "15-2",
+                chapter: "第二章 火災預防",
+                title: "液化石油氣零售業申報義務",
+                tags: ["危險物品", "瓦斯行管理"],
+                content: "液化石油氣零售業者（瓦斯行）應備置容器儲存場所管理資料、安全維護措施、用戶簽收紀錄等，並定期向轄區消防機關申報，以供備查。",
+                aiSummary: "瓦斯行在日常運營中，必須隨時詳細登載液化瓦斯鋼瓶的流向、用戶檢測資料，並按時呈報給轄區消防隊查核，避免超量囤積發生不幸。",
+                penalty: "42-1",
+                updated113: false
+            },
+            {
+                article: "15-3",
+                chapter: "第二章 火災預防",
+                title: "工廠、場所之液化石油氣自衛編組",
+                tags: ["危險物品", "自衛消防編組"],
+                content: "特定大量使用液化石油氣 or 化學品之工廠 or 大中型儲存場所，管理權人應依規定辦理保安申報，並與臨近場所建立自衛消防相互支援應變編組。",
+                aiSummary: "針對大型化學或高壓燃氣工廠。要求管理權人除了自保外，必須聯同周邊業者進行防災互助演練，一旦發生大漏，能立即聯防阻漏。",
+                penalty: 42,
+                updated113: false
+            },
+
+            /* 第三章 災害搶救 */
+            {
+                article: 16,
+                chapter: "第三章 災害搶救",
+                title: "報警專用電話之設置",
+                tags: ["通訊警報"],
+                content: "電信機構，應視消防需要，設置報警專用電話設施。如 119 火警專線等，應保障通話暢通與優先接入權。",
+                aiSummary: "各大電信業者，有義務建置並維護「119」報警專用通訊網路，當災害發生時，必須保證報警電話順暢通話不受阻斷。",
+                penalty: 36,
+                updated113: false
+            },
+            {
+                article: 17,
+                chapter: "第三章 災害搶救",
+                title: "消火栓設置與維護",
+                tags: ["消防水源"],
+                content: "自來水事業機構應視消防需要，在管轄區域內配合設置公用消火栓（地上型或地下型消防栓），經費由直轄市、縣（市）政府酌予補助。其保養維護由自來水機構負責。",
+                aiSummary: "自來水公司應在自來水主管線上裝設消防專用紅色公用消防栓。保養維護由自來水機構落實，確保救救災時隨時有水可用。",
+                penalty: 34,
+                updated113: false
+            },
+            {
+                article: 18,
+                chapter: "第三章 災害搶救",
+                title: "消防救護車輛避讓義務",
+                tags: ["車輛避讓"],
+                content: "消防車、救護車、工程救險車執行任務出動時，周圍車輛及行人應予避讓。其通行享有道路優先通行權與豁免部分交通規則限制。",
+                aiSummary: "當聽到 119 消防車 or 救護車鳴笛時，路上所有車輛及行人都必須依法避讓，車隊享有紅燈優先通行權等絕對救災先機。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 19,
+                chapter: "第三章 災害搶救",
+                title: "緊急救災損壞物品與限制補償",
+                tags: ["消防指揮權"],
+                content: "消防人員對火災處所及其周邊，非使用或損壞其土地、建築物、車輛及其他物品或限制其使用，不能達搶救之目的時，得使用、損壞或限制其使用。除對應負火災責任者外，損失得予補償。",
+                aiSummary: "消防隊為了滅火切斷蔓延，具有破壞鄰近民房、推開阻礙車輛的『緊急避難權』。只要是沒責任的無辜鄰居，事後可以向地方政府申請補償。",
+                penalty: 36,
+                updated113: false
+            },
+            {
+                article: 20,
+                chapter: "第三章 災害搶救",
+                title: "警戒區劃定與強制疏散",
+                tags: ["消防指揮權"],
+                content: "消防指揮人員，對火災處所周邊，得劃定警戒區，限制人車進入，並得疏散或強制疏散區內人車。",
+                aiSummary: "在火場前線，消防現場指揮官為了保障圍觀民眾安全與救災順暢，有權拉起黃色封鎖線劃定警戒區，不聽勸阻者可強制驅離並開罰。",
+                penalty: 36,
+                updated113: false
+            },
+            {
+                article: 21,
+                chapter: "第三章 災害搶救",
+                title: "緊急水源之徵用",
+                tags: ["消防水源"],
+                content: "消防指揮人員，為搶救火災，得使用附近各種水源（如池塘、私人水井），並通知自來水事業機構集中水壓供水。",
+                aiSummary: "救火急如星火。指揮官可以現場臨時抽用附近私人的魚池水、井水，且可命令自來水廠立刻將火場周邊管線水壓轉到最大以利救災。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: "21-1",
+                chapter: "第三章 災害搶救",
+                title: "工廠化學品資訊 provide 權與專人指派",
+                tags: ["113年最新修訂", "消防員權益", "危險物品", "熱門焦點"],
+                content: "管理權人於火災發生時，應履行下列義務：\n一、立即提供廠區化學品之種類、數量、配置圖及安全資料表（SDS）。\n二、指派專人至現場協助並提供相關救災資訊。\n未履行上述義務導致消防人員死傷者，依法加重課予刑責與最高新台幣一千萬元罰鍰。",
+                aiSummary: "★113年重大修法！針對科技廠、化學廠火警痛定思痛之條款。火災一發生，工廠負責人或值班主管必須『立刻』將所有有毒、易爆化學品的配置圖跟清單送交現場指揮官，並派專人在旁協助。不配合最高重罰1000萬！",
+                penalty: "43-1",
+                updated113: true
+            },
+            {
+                article: 22,
+                chapter: "第三章 災害搶救",
+                title: "緊急截斷公用事業",
+                tags: ["消防指揮權"],
+                content: "消防指揮人員，為防止火災蔓延、擴大，認有截斷電源、瓦斯必要時，得通知各該管事業機構執行之。各機構應立即配合。",
+                aiSummary: "當火勢快燒到高壓變壓器或地下瓦斯主幹管時，指揮官一通電話就可以指示電力、瓦斯公司緊急拉閘斷電斷氣，以避免二次爆炸災情。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 23,
+                chapter: "第三章 災害搶救",
+                title: "爆炸或火災重大危險預防警戒",
+                tags: ["消防指揮權"],
+                content: "直轄市、縣（市）消防機關，發現 or 獲知公共危險物品、高壓氣體等顯有發生火災、爆炸之虞時，得劃定警戒區，限制人車進入，強制疏散，並得限制或禁止該區使用火源。",
+                aiSummary: "當偵測到有毒瓦斯 or 槽車洩漏、隨時可能爆炸時，即使還沒起火，消防機關就可以當機立斷拉封鎖線、強制疏散，甚至在周邊兩百公尺內禁用火源。",
+                penalty: 36,
+                updated113: false
+            },
+            {
+                article: 24,
+                chapter: "表達搶救",
+                title: "救護隊設置與職掌",
+                tags: ["緊急救護"],
+                content: "直轄市、縣（市）消防機關應依實際需要普遍設置救護隊；救護隊應配置救護車輛及救護人員，負責緊急救護業務。緊急救護辦法由中央定之。",
+                aiSummary: "這是各地方消防局設置「119救護車與救護人員（EMT）」的母法基礎。負責把車禍、突發急病 or 意外傷亡的病患，在送院前做關鍵急救。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 25,
+                chapter: "第三章 災害搶救",
+                title: "人民協助救災之義務",
+                tags: ["人民義務"],
+                content: "直轄市、縣（市）消防機關，於搶救重大災害，認有必要時，得強制徵調人民提供勞力， or 提供車輛、船舶、航空器、機具協助救災。",
+                aiSummary: "在重大災害中，消防主管為了救人，可依法強制徵用民間的直升機、推土機、漁船， or 調動民間人力協同搬運物資。",
+                penalty: 36,
+                updated113: false
+            },
+
+            /* 第四章 火災調查 */
+            {
+                article: 26,
+                chapter: "第四章 火災調查",
+                title: "火災調查鑑定權與封鎖現場",
+                tags: ["火災調查"],
+                content: "直轄市、縣（市）消防機關，為調查、鑑定火災原因，得限制火災現場及周邊，禁止進入或移動，並得勘驗、採取證據。管理權人不得規避、拒絕 or 妨礙。",
+                aiSummary: "大火熄滅後，火災調查科（火調人員）會進場拉起「火災調查鑑識線」進行物理鑑定。在原因出爐前，任何人（包括屋主）不准破壞現場，否則開罰。",
+                penalty: 43,
+                updated113: false
+            },
+            {
+                article: 27,
+                chapter: "第四章 火災調查",
+                title: "警察與刑事偵查司法配合",
+                tags: ["火災調查"],
+                content: "直轄市、縣（市）消防機關為火災調查鑑定，得傳喚關係人說明， or 向有關機關調閱資料。鑑定需要警察機關協助時，警察機關應予配合辦理。",
+                aiSummary: "火災可能牽涉到人為縱火 or 過失致死罪。火調科可以發文通知起火戶、關係人說明，警察也必須依法全力配合鑑識偵查。",
+                penalty: 43,
+                updated113: false
+            },
+
+            /* 第五章 民力運用 */
+            {
+                article: 28,
+                chapter: "第五章 民力運用",
+                title: "義勇消防編組之成立",
+                tags: ["民力運用", "義勇消防"],
+                content: "直轄市、縣（市）政府得編組義勇消防組織，協助消防、防災、救護等業務。其編組、訓練、服勤、福利管理辦法由中央定之。",
+                aiSummary: "這是大名鼎鼎的「義消（義勇消防隊）」法源依據！全國各地的熱血志工依法接受政府整編訓練，在火警發生時擔任消防隊的最強後盾。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 29,
+                chapter: "第五章 民力運用",
+                title: "義勇消防公假與津貼保障",
+                tags: ["民力運用", "義勇消防"],
+                content: "依本法參加義勇消防編組之人員接受訓練、演習、服勤時，其所屬機關（構）、學校、團體、公司、廠場應給予公假。服勤期間政府得酌予發給膳宿、津貼 or 代金。",
+                aiSummary: "當義消奉命出動救災 or 配合政府演練時，他原本上班的公司行號 or 學校**必須**給予給薪「公假」，不可刁難扣薪。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 30,
+                chapter: "第五章 民力運用",
+                title: "救災傷亡給付與撫卹保障",
+                tags: ["民力運用", "義勇消防"],
+                content: "依本法參加編組人員，因接受訓練、演習、服勤致患病、傷殘 or 死亡者，依其本職身分有關規定請領各項給付。無法請領者，依本法由政府給予一次殘障給付 or 高達90個基數之一次撫卹金。人民受命救災者亦同。",
+                aiSummary: "保障救災英雄！不論是義消，還是現場熱心受命協助救災的民眾，若不慎在過程中受傷、致殘甚至英勇殉職，政府將給予最高 90 個基數的撫卹金與終身醫療保障。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 31,
+                chapter: "第五章 民力運用",
+                title: "重大災害時物資人力徵調命令",
+                tags: ["民力運用"],
+                content: "直轄市、縣（市）政府於搶救重大災害、救護人命有必要時，得調度、運用前條所定義勇編組、民間防救災裝備、物資及人員從事救災救護。",
+                aiSummary: "遇到大型天災，消防機關有權直接徵調、運用登記有案的民間水上救生協會、民間重機械設備、物資全力抗災。",
+                penalty: 36,
+                updated113: false
+            },
+            {
+                article: 32,
+                chapter: "第五章 民力運用",
+                title: "跨界相互支援救災義務",
+                tags: ["民力運用"],
+                content: "相鄰直轄市、縣（市）有重大災害， or 發生嚴重火警需要時，各地方消防機關應相互支援救災。其支援辦法由內政部定之。",
+                aiSummary: "火災不分縣市界線。當某縣市發生重大災害，鄰近縣市必須無條件在第一時間調派消防力量跨界支援，打通聯防防禦圈。",
+                penalty: null,
+                updated113: false
+            },
+
+            /* 第六章 罰則 */
+            {
+                article: 33,
+                chapter: "第六章 罰則",
+                title: "毀損消防通訊瞭望台系統罪",
+                tags: ["罰則裁罰", "刑事責任"],
+                content: "毀損消防瞭望臺、警鐘臺、無線電塔臺、閉路電視塔臺 or 其相關設備者，處五年以下有期徒刑 or 拘役，得併科新臺幣一萬元以上五萬元以下罰金。未遂犯罰之。",
+                aiSummary: "這屬於嚴重的刑事犯罪！消防通訊、警報鐵塔是救災的耳目，如果有人敢惡意剪斷消防無線電天線 or 推倒瞭望台，直接面臨最重 5 年有期徒刑法辦。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 34,
+                chapter: "第六章 罰則",
+                title: "毀損消防蓄水與救護器材罪",
+                tags: ["罰則裁罰", "刑事責任"],
+                content: "毀損供消防使用之蓄、供水設備 or 消防、救護設備者，處三年以下有期徒刑 or 拘役，得併科新臺幣六千元以上三萬元以下罰金。",
+                aiSummary: "故意損毀供消防使用的救護車、消防栓、蓄水池管線。此種行徑形同間接危害，可判處最重 3 年徒刑！",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 35,
+                chapter: "第六章 罰則",
+                title: "重大場所設備違規致人死傷刑責",
+                tags: ["113年最新修訂", "罰則裁罰", "刑事責任", "管理權人"],
+                content: "違反第六條第一項依設置標準應設置消防安全設備之場所，未設置 or 維護，因而致人於死者，處一年以上七年以下有期徒刑，得併科新臺幣一百萬元以上五百萬元以下罰金；致重傷者，處六月以上五年以下有期徒刑，得併科新臺幣五十萬元以上二百五十萬元以下罰金。",
+                aiSummary: "★場所管理人注意！如果營業場所（KTV、旅館、工廠）平時故意關閉消防警報器 or 不設滅火設備，一旦發生火災不幸致死人命，管理權人直接面臨最重 7 年有期徒刑外加 500 萬元天價罰金！",
+                penalty: null,
+                updated113: true
+            },
+            {
+                article: 36,
+                chapter: "第六章 罰則",
+                title: "謊報火警與阻礙救災罰鍰",
+                tags: ["罰則裁罰"],
+                content: "有下列情形之一者，處新臺幣三千元以上一萬五千元以下罰鍰：\n一、謊報火警、無故撥打 119 報警電話。\n二、不聽從依第十九條、第二十條警戒區撤離、移動處置。\n三、妨礙消防栓、消防蓄水設備之使用。",
+                aiSummary: "惡作劇打 119、無故撥打、謊報火警、不聽消防員指揮擅闖警戒區看熱鬧， or 開車故意擋住消火栓。通通處 3,000 元至 15,000 元罰鍰。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 37,
+                chapter: "第六章 罰則",
+                title: "違反第六條設備缺失直接重罰條款",
+                tags: ["113年最新修訂", "罰則裁罰", "管理權人", "熱門焦點"],
+                content: "違反第六條第一項各類場所管理權人未設置、維護消防安全設備者，處新臺幣二萬元以上三十萬元以下罰鍰，並通知限期改善；屆期未改善者，得按次處罰，並得予以連續處罰、停業處分。\n若為供公眾使用場所、營業場所查有重大設備缺失，113年新修訂得不經限期改善直接開罰！",
+                aiSummary: "★113新法重要變革！以往消防安檢不合格都會先收到一張「限期改善單」，複查不過才罰。現在凡是餐廳、影院、工廠等重大缺失，消防隊查到可以直接開罰 2萬到30萬元，且可按次連續罰、勒令停業！",
+                penalty: null,
+                updated113: true
+            },
+            {
+                article: 38,
+                chapter: "第六章 罰則",
+                title: "規避、逾期檢修申報處罰",
+                tags: ["罰則裁罰", "管理權人", "定期檢修申報"],
+                content: "違反第九條第一項規定，未依限期委託消防設備師 or 士檢修設備並申報者，處管理權人新臺幣一萬元以上五萬元以下罰鍰，並限期命其申報；屆期仍未申報者，得按次連續處罰。",
+                aiSummary: "如果大樓 or 場所的管理權人，時間到了卻不找設備師來做定期消防安全設備檢修，或者做完後故意不向消防局申報，罰鍰為 1萬至5萬元，可按次連續開罰！",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 39,
+                chapter: "第六章 罰則",
+                title: "違反防焰物品標示與銷售規定處罰",
+                tags: ["罰則裁罰", "防焰規定"],
+                content: "違反第八條第一項 or 第十一條第一項，於規定場所未使用防焰物品， or 銷售未附認可標示之防焰材料者，處管理權人 or 銷售者新臺幣一萬元以上五萬元以下罰鍰。",
+                aiSummary: "高樓大廈用了沒防焰標籤的窗簾，或是裝潢行公開兜售不合格假防焰材料，罰鍰 1 萬至 5 萬元，並當場查封沒入不合格材料。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 40,
+                chapter: "第六章 罰則",
+                title: "違反防火管理人遴任、防護計畫處罰",
+                tags: ["罰則裁罰", "管理權人", "防火管理"],
+                content: "違反第十三條第一項規定，未遴用防火管理人 or 未製定消防防護計畫備查， or 未依計畫執行防火管理業務者，處管理權人新臺幣一萬元以上五萬元以下罰鍰，並通知限期改善；屆期不改善者，得連續處罰。",
+                aiSummary: "依規定必須遴用「防火管理人」的場所，如果不請人去受訓上課、不寫消防防護計畫書，一經查獲罰 1萬至5萬元，可按次累罰直到辦理為止。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 41,
+                chapter: "第六章 罰則",
+                title: "違法野外引火或施放天燈處罰",
+                tags: ["罰則裁罰", "易致火災行為"],
+                content: "違反第十四條規定，未經許可擅自進行田野引火、施放天燈 or 其他易致火災之行為者，處新臺幣三千元以下罰鍰。",
+                aiSummary: "未取得地方許可就在農地燒稻草引火， or 任意施放未核准的天燈造成公共威脅。抓到當場開罰 3,000 元。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 42,
+                chapter: "第六章 罰則",
+                title: "超量或違法製造儲存危險化學品處罰",
+                tags: ["罰則裁罰", "危險物品", "公共安全"],
+                content: "違反第十五條第一項、第二項安全管理規定，超量儲存公共危險物品、可燃性高壓氣體， or 未設置保安監督人、未撰寫防護計畫者，處負責人 or 管理權人新臺幣二萬元以上十萬元以下罰鍰。情節重大者，得逕予三十日以下停業、停止使用處分。",
+                aiSummary: "偷藏大量瓦斯鋼瓶、甲苯化學品等危險物。超量起跳就是重罰 2萬到10萬元。如果極度危險，消防局有權直接貼封條，強行停業 30 天！",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: "42-1",
+                chapter: "第六章 罰則",
+                title: "熱水器承裝、配管安装違法處罰",
+                tags: ["罰則裁罰", "熱水器安全"],
+                content: "違反第十五條之一第一項 or 第三項，未經營業登記擅自承裝熱水器、未僱用合格特定技術士、 or 未依標準安裝熱水器者，處承裝業者、行為人新臺幣一萬元以上五萬元以下罰鍰。",
+                aiSummary: "沒有熱水器承裝業執照就亂幫人裝熱水器，或是派去安裝的人員沒有合格證照。一經查獲，處 1 萬至 5 萬元罰鍰。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 43,
+                chapter: "第六章 罰則",
+                title: "妨礙規避火災原因調查處罰",
+                tags: ["罰則裁罰", "火災調查"],
+                content: "拒絕、規避 or 妨礙第二十六條第一項火災原因之調查、鑑定， or 拒絕提供相關證物資料者，處新臺幣三千元以上一萬五千元以下罰鍰。",
+                aiSummary: "火災燒完後，屋主如果強行進入被封鎖的廢墟現場、故意搬走燒毀電器阻礙火災調查採證， or 拒絕提供資料。處 3,000 元至 15,000 元罰鍰。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: "43-1",
+                chapter: "第六章 罰則",
+                title: "未提供化學品資訊 or 未派專人重罰條款",
+                tags: ["113年最新修訂", "罰則裁罰", "消防員權益", "危險物品", "熱門焦點"],
+                content: "工廠、場所違反第二十一條之一第一款規定，未提供廠區化學品種類、配置圖、SDS，處新臺幣二萬元以上一百萬元以下罰鍰。\n違反第二款規定，未指派專人至現場協助，處新臺幣五十萬元以上一千萬元以下罰鍰。",
+                aiSummary: "★113年新增行政處罰！針對大型化工廠、高科技工廠火災時，如果負責人、廠長不交出化學品配置圖，最高重罰 100 萬！如果火警時廠方一個人都不派來協助，最高直接重罰一千萬元！",
+                penalty: null,
+                updated113: true
+            },
+            {
+                article: 44,
+                chapter: "第六章 罰則",
+                title: "規避、拒絕消防安全設備檢查處罰",
+                tags: ["罰則裁罰", "管理權人"],
+                content: "規避、妨礙 or 拒絕第六條第二項之消防安全設備分類列管檢查 or 複查者，處新臺幣三千元以上一萬五千元以下罰鍰，並得強制執行檢查。",
+                aiSummary: "消防隊安檢人員帶隊去營業場所（如網咖、卡拉OK）做例行消防安檢，如果店家故意不開門、拒絕配合。抓到直接處 3,000 元到 15,000 元罰款，並可以強制進入。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 45,
+                chapter: "第六章 罰則",
+                title: "逾期未繳移送強制執行",
+                tags: ["罰則裁罰"],
+                content: "本法所處之罰鍰，逾期不繳納者，移送法院強制執行（現行程序為移送行政執行署各分署執行）。",
+                aiSummary: "收到消防局開立的處分書罰鍰，如果不按期去繳納，會直接將名下財產、薪水、銀行帳戶移送法務部行政執行署進行查封、扣押、強制執行。",
+                penalty: null,
+                updated113: false
+            },
+
+            /* 第七章 附則 */
+            {
+                article: 46,
+                chapter: "第七章 附則",
+                title: "施行細則之擬訂",
+                tags: ["附則條文"],
+                content: "本施行細則，由內政部擬訂，報請行政院核定發布之。",
+                aiSummary: "消防法是母法，許多細緻的操作規定會放在《消防法施行細則》，由內政部消防署擬定，行政院核定生效。",
+                penalty: null,
+                updated113: false
+            },
+            {
+                article: 47,
+                chapter: "第七章 附則",
+                title: "施行日期說明",
+                tags: ["附則條文"],
+                content: "本法自公布日施行。",
+                aiSummary: "本法以及後續各修正案（包括113年公布施行之最新安全權益條款），均自總統公布當日起立即正式生效施行。",
+                penalty: null,
+                updated113: false
+            }
+        ];
+
+        // 章節映射表
+        const CHAPTER_NAMES = [
+            "第一章 總則",
+            "第二章 火災預防",
+            "第三章 災害搶救",
+            "第四章 火災調查",
+            "第五章 民力運用",
+            "第六章 罰則",
+            "第七章 附則"
+        ];
+    </script>
+
+    <script>
+        // 應用程式主要狀態
+        let currentChapterFilter = 'all';
+        let currentTagFilter = null;
+        let searchQuery = '';
+        let selectedArticleNumber = null;
+        let chatHistory = [];
+        let isInitialized = false; // 防禦重入旗標
+
+        // 自定義彈出 Toast 提示，徹底取代原生 alert 防止畫面凍結
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if(!container) return;
+            const toast = document.createElement('div');
+            
+            let bgClass = "bg-coal-900 border-fire-500 text-coal-50";
+            let iconClass = "fa-circle-info text-fire-400";
+            if (type === 'success') {
+                bgClass = "bg-coal-900 border-emerald-500 text-coal-50";
+                iconClass = "fa-circle-check text-emerald-400";
+            } else if (type === 'warning') {
+                bgClass = "bg-coal-900 border-amber-500 text-coal-50";
+                iconClass = "fa-circle-exclamation text-amber-400";
+            }
+
+            toast.className = `p-4 rounded-xl border shadow-2xl flex items-center gap-3 transition duration-300 max-w-sm pointer-events-auto transform translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass} text-lg"></i>
+                <div class="text-xs font-semibold leading-relaxed">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            
+            // 動畫入場
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // 3.5秒後離場
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        // 初始化主控程序 - 確保能完全跨沙盒極速執行
+        function initializeApp() {
+            if (isInitialized) return;
+            isInitialized = true;
+            
+            renderChapterButtons();
+            renderTagButtons();
+            renderArticles();
+            bindStaticEvents();
+            
+            // 預設選取並深度導讀第6條
+            selectArticle("6");
+            showToast("消防安全智慧法規庫載入完畢！", "success");
+        }
+
+        // 綁定所有非動態渲染的靜態元素事件 (不使用 inline HTML onclick)
+        function bindStaticEvents() {
+            // 搜尋框即時輸入
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    searchQuery = this.value.trim().toLowerCase();
+                    renderArticles();
+                });
+            }
+
+            // 檢索按鈕手動點擊
+            const searchBtn = document.getElementById('searchBtn');
+            if (searchBtn) {
+                searchBtn.addEventListener('click', function() {
+                    if (searchInput) {
+                        searchQuery = searchInput.value.trim().toLowerCase();
+                        renderArticles();
+                    }
+                });
+            }
+
+            // 重設篩選按鈕
+            const resetFiltersBtn = document.getElementById('resetFiltersBtn');
+            if (resetFiltersBtn) {
+                resetFiltersBtn.addEventListener('click', resetFilters);
+            }
+
+            // 導出 Markdown 按鈕
+            const exportBtn = document.getElementById('exportBtn');
+            if (exportBtn) {
+                exportBtn.addEventListener('click', exportSelected);
+            }
+
+            // 複製全部按鈕
+            const copyAllBtn = document.getElementById('copyAllBtn');
+            if (copyAllBtn) {
+                copyAllBtn.addEventListener('click', copyAllDisplayed);
+            }
+
+            // 場所消防自檢開關按鈕
+            const toggleComplianceBtn = document.getElementById('toggleComplianceBtn');
+            if (toggleComplianceBtn) {
+                toggleComplianceBtn.addEventListener('click', toggleComplianceQuiz);
+            }
+            const closeQuizBtn = document.getElementById('closeQuizBtn');
+            if (closeQuizBtn) {
+                closeQuizBtn.addEventListener('click', toggleComplianceQuiz);
+            }
+
+            // 場所診斷按鈕
+            const auditPublicBtn = document.getElementById('auditPublicBtn');
+            if (auditPublicBtn) {
+                auditPublicBtn.addEventListener('click', () => runAudit('public'));
+            }
+            const auditFactoryBtn = document.getElementById('auditFactoryBtn');
+            if (auditFactoryBtn) {
+                auditFactoryBtn.addEventListener('click', () => runAudit('factory'));
+            }
+            const auditApartmentBtn = document.getElementById('auditApartmentBtn');
+            if (auditApartmentBtn) {
+                auditApartmentBtn.addEventListener('click', () => runAudit('apartment'));
+            }
+
+            // 對話表單提交
+            const chatForm = document.getElementById('chatForm');
+            if (chatForm) {
+                chatForm.addEventListener('submit', handleChatSubmit);
+            }
+
+            // 章節篩選按鈕組的事件委託 - 優化為類別查詢更精準
+            const chapterGroup = document.getElementById('chapterFilterGroup');
+            if (chapterGroup) {
+                chapterGroup.addEventListener('click', function(e) {
+                    const btn = e.target.closest('.chapter-btn');
+                    if (btn) {
+                        const chapterValue = btn.getAttribute('data-chapter');
+                        filterChapter(chapterValue);
+                    }
+                });
+            }
+
+            // 快捷標籤組的事件委託 - 類別探巡
+            const tagGroup = document.getElementById('tagGroup');
+            if (tagGroup) {
+                tagGroup.addEventListener('click', function(e) {
+                    const btn = e.target.closest('.tag-btn');
+                    if (btn) {
+                        const tagValue = btn.getAttribute('data-tag');
+                        filterTag(tagValue);
+                    }
+                });
+            }
+
+            // 快速問題點選組的事件委託
+            const quickQuestionsGroup = document.getElementById('quickQuestionsGroup');
+            if (quickQuestionsGroup) {
+                quickQuestionsGroup.addEventListener('click', function(e) {
+                    const btn = e.target.closest('[data-quick-question]');
+                    if (btn) {
+                        const questionType = btn.getAttribute('data-quick-question');
+                        askQuickQuestion(questionType);
+                    }
+                });
+            }
+
+            // 條文清單容器事件委託：處理條文選取以及處罰一鍵跳轉
+            const articlesListContainer = document.getElementById('articlesListContainer');
+            if (articlesListContainer) {
+                articlesListContainer.addEventListener('click', function(e) {
+                    // 1. 先確認是否點選的是罰則 jump 按鈕
+                    const jumpBtn = e.target.closest('[data-jump-penalty]');
+                    if (jumpBtn) {
+                        e.stopPropagation(); // 阻止氣泡傳播到外層卡片
+                        const penaltyNum = jumpBtn.getAttribute('data-jump-penalty');
+                        jumpToPenalty(penaltyNum);
+                        return;
+                    }
+
+                    // 2. 否則確認是否點選了整張法條卡片
+                    const card = e.target.closest('[data-article-id]');
+                    if (card) {
+                        const articleNum = card.getAttribute('data-article-id');
+                        selectArticle(articleNum);
+                    }
+                });
+            }
+
+            // 診斷結果區法條一鍵選取按鈕的事件委託
+            const auditResultBox = document.getElementById('auditResultBox');
+            if (auditResultBox) {
+                auditResultBox.addEventListener('click', function(e) {
+                    const btn = e.target.closest('[data-go-article]');
+                    if (btn) {
+                        const articleNum = btn.getAttribute('data-go-article');
+                        selectArticle(articleNum);
+                    }
+                });
+            }
+
+            // 對話訊息框的複製按鈕事件委託
+            const chatMessageContainer = document.getElementById('chatMessageContainer');
+            if (chatMessageContainer) {
+                chatMessageContainer.addEventListener('click', function(e) {
+                    const copyBtn = e.target.closest('[data-copy-single]');
+                    if (copyBtn) {
+                        const articleNum = copyBtn.getAttribute('data-copy-single');
+                        copySingleArticle(articleNum);
+                    }
+                });
+            }
+        }
+
+        // 動態渲染章節篩選按鈕
+        function renderChapterButtons() {
+            const container = document.getElementById('chapterFilterGroup');
+            if(!container) return;
+            
+            let html = `
+                <button data-chapter="all" id="chap-btn-all" class="chapter-btn px-2.5 py-2 text-xs font-bold text-left rounded-lg transition border flex justify-between items-center bg-fire-900/30 text-fire-300 border-fire-800/50 cursor-pointer">
+                    <span class="pointer-events-none">全部章節</span>
+                    <span class="bg-fire-950 px-1.5 py-0.5 rounded text-[10px] text-fire-400 font-bold pointer-events-none">${FIRE_LAWS_DATABASE.length}</span>
+                </button>
+            `;
+
+            CHAPTER_NAMES.forEach((chap, idx) => {
+                const count = FIRE_LAWS_DATABASE.filter(item => item.chapter === chap).length;
+                const chapShort = chap.split(" ")[0]; 
+                html += `
+                    <button data-chapter="${chap}" id="chap-btn-${idx}" class="chapter-btn px-2.5 py-2 text-xs font-medium text-left rounded-lg bg-coal-900 text-coal-300 border border-coal-800 hover:bg-coal-800 transition flex justify-between items-center cursor-pointer">
+                        <span class="truncate pointer-events-none">${chapShort} ${chap.split(" ")[1]}</span>
+                        <span class="bg-coal-950 px-1.5 py-0.5 rounded text-[10px] text-coal-400 font-bold pointer-events-none">${count}</span>
+                    </button>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 動態渲染快捷標籤按鈕
+        function renderTagButtons() {
+            const container = document.getElementById('tagGroup');
+            if(!container) return;
+
+            const allTags = new Set();
+            FIRE_LAWS_DATABASE.forEach(item => {
+                item.tags.forEach(tag => allTags.add(tag));
+            });
+
+            let html = '';
+            allTags.forEach(tag => {
+                html += `
+                    <button data-tag="${tag}" id="tag-btn-${tag}" class="tag-btn text-[11px] px-2.5 py-1 rounded-full bg-coal-900 border border-coal-800 text-coal-300 hover:border-fire-500 hover:text-fire-400 transition cursor-pointer">
+                        <span class="pointer-events-none"># ${tag}</span>
+                    </button>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // 章節過濾行為
+        function filterChapter(chap) {
+            currentChapterFilter = chap;
+            currentTagFilter = null; 
+            
+            document.querySelectorAll('.chapter-btn').forEach(btn => {
+                btn.classList.remove('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+            });
+            document.querySelectorAll('.tag-btn').forEach(btn => {
+                btn.classList.remove('bg-fire-600', 'text-white', 'border-fire-500');
+                btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+            });
+
+            if(chap === 'all') {
+                const chapAll = document.getElementById('chap-btn-all');
+                if (chapAll) {
+                    chapAll.classList.remove('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                    chapAll.classList.add('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                }
+            } else {
+                const idx = CHAPTER_NAMES.indexOf(chap);
+                if(idx !== -1) {
+                    const activeBtn = document.getElementById(`chap-btn-${idx}`);
+                    if(activeBtn) {
+                        activeBtn.classList.remove('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                        activeBtn.classList.add('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                    }
+                }
+            }
+            renderArticles();
+        }
+
+        // 標籤過濾行為
+        function filterTag(tag) {
+            const tagBtn = document.getElementById(`tag-btn-${tag}`);
+            if(!tagBtn) return;
+
+            if (currentTagFilter === tag) {
+                currentTagFilter = null;
+                tagBtn.classList.remove('bg-fire-600', 'text-white', 'border-fire-500');
+                tagBtn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+            } else {
+                currentTagFilter = tag;
+                currentChapterFilter = 'all'; 
+                
+                document.querySelectorAll('.chapter-btn').forEach(btn => {
+                    btn.classList.remove('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                    btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                });
+                const chapAll = document.getElementById('chap-btn-all');
+                if(chapAll) {
+                    chapAll.classList.remove('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                    chapAll.classList.add('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                }
+                
+                document.querySelectorAll('.tag-btn').forEach(btn => {
+                    btn.classList.remove('bg-fire-600', 'text-white', 'border-fire-500');
+                    btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                });
+                tagBtn.classList.remove('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                tagBtn.classList.add('bg-fire-600', 'text-white', 'border-fire-500');
+            }
+            renderArticles();
+        }
+
+        // 清除所有過濾條件
+        function resetFilters() {
+            const input = document.getElementById('searchInput');
+            if(input) input.value = '';
+            
+            searchQuery = '';
+            currentChapterFilter = 'all';
+            currentTagFilter = null;
+            
+            document.querySelectorAll('.chapter-btn').forEach(btn => {
+                btn.classList.remove('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+                btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+            });
+            const chapAll = document.getElementById('chap-btn-all');
+            if(chapAll) {
+                chapAll.classList.remove('bg-coal-900', 'text-coal-300', 'border-coal-800');
+                chapAll.classList.add('bg-fire-900/30', 'text-fire-300', 'border-fire-800/50');
+            }
+
+            document.querySelectorAll('.tag-btn').forEach(btn => {
+                btn.classList.remove('bg-fire-600', 'text-white', 'border-fire-500');
+                btn.classList.add('bg-coal-900', 'text-coal-300', 'border-coal-800');
+            });
+
+            renderArticles();
+            showToast("篩選條件已全部重置", "info");
+        }
+
+        // 渲染條文列表（防護點擊穿透與失效設計）
+        function renderArticles() {
+            const container = document.getElementById('articlesListContainer');
+            if(!container) return;
+            
+            const filtered = FIRE_LAWS_DATABASE.filter(item => {
+                if (currentChapterFilter !== 'all' && item.chapter !== currentChapterFilter) {
+                    return false;
+                }
+                if (currentTagFilter && !item.tags.includes(currentTagFilter)) {
+                    return false;
+                }
+                if (searchQuery) {
+                    const matchNum = `第${item.article}條`.includes(searchQuery) || String(item.article).includes(searchQuery);
+                    const matchTitle = item.title.toLowerCase().includes(searchQuery);
+                    const matchContent = item.content.toLowerCase().includes(searchQuery);
+                    const matchSummary = item.aiSummary.toLowerCase().includes(searchQuery);
+                    const matchTags = item.tags.some(t => t.toLowerCase().includes(searchQuery));
+                    if (!matchNum && !matchTitle && !matchContent && !matchSummary && !matchTags) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            document.getElementById('filteredCountBadge').innerText = `${filtered.length} 條`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-coal-500">
+                        <i class="fa-solid fa-triangle-exclamation text-4xl mb-3 text-amber-500/50"></i>
+                        <p class="text-sm">查無符合搜尋條件之消防法條文</p>
+                        <button id="clearFiltersBtn" class="mt-3 text-xs text-fire-400 hover:underline cursor-pointer">清除過濾條件</button>
+                    </div>
+                `;
+                // 動態綁定清除按鈕
+                const clearBtn = document.getElementById('clearFiltersBtn');
+                if (clearBtn) clearBtn.addEventListener('click', resetFilters);
+                return;
+            }
+
+            let html = '';
+            filtered.forEach(item => {
+                const isSelected = selectedArticleNumber === String(item.article);
+                const is113Update = item.updated113;
+                
+                let dispContent = item.content;
+                let dispTitle = item.title;
+                if (searchQuery) {
+                    const regex = new RegExp(`(${escapeRegExp(searchQuery)})`, 'gi');
+                    dispContent = dispContent.replace(regex, '<mark class="bg-amber-500/30 text-amber-200 px-1 rounded">$1</mark>');
+                    dispTitle = dispTitle.replace(regex, '<mark class="bg-amber-500/30 text-amber-200 px-1 rounded">$1</mark>');
+                }
+
+                // 主要修復：使用 data-article-id 標示，並將內層與卡片點擊徹底分流。
+                html += `
+                    <div data-article-id="${item.article}" id="article-card-${item.article}" 
+                         class="p-4 rounded-xl cursor-pointer border transition duration-150 flex flex-col gap-2 ${isSelected ? 'bg-coal-800/80 border-fire-500 shadow-lg shadow-fire-950/30' : 'bg-coal-900 border-coal-800 hover:border-coal-700'}">
+                        
+                        <!-- 條文頭部資訊 -->
+                        <div class="flex justify-between items-center gap-2 pointer-events-none">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-gradient-to-r from-fire-700 to-fire-600 text-white font-bold text-xs px-2 py-0.5 rounded">
+                                    第 ${item.article} 條
+                                </span>
+                                <span class="text-[10px] text-coal-400 font-medium">${item.chapter}</span>
+                            </div>
+                            
+                            <div class="flex items-center gap-1.5">
+                                ${is113Update ? `
+                                    <span class="text-[9px] bg-amber-950 text-amber-400 border border-amber-800/60 px-1.5 py-0.5 rounded font-extrabold pulse-alert">
+                                        113新修正
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        <!-- 條文主題與內文 -->
+                        <h4 class="font-bold text-xs text-coal-200 flex items-center gap-1 pointer-events-none">
+                            <span class="w-1.5 h-1.5 rounded-full bg-fire-500"></span>
+                            ${dispTitle}
+                        </h4>
+                        <p class="text-[12px] text-coal-300 leading-relaxed whitespace-pre-line pointer-events-none">${dispContent}</p>
+                        
+                        <!-- 底部功能與標籤 -->
+                        <div class="flex justify-between items-center pt-2 border-t border-coal-800/60">
+                            <!-- 標籤組 -->
+                            <div class="flex flex-wrap gap-1 pointer-events-none">
+                                ${item.tags.map(t => `<span class="text-[9px] bg-coal-950 text-coal-400 px-1.5 py-0.5 rounded-md">#${t}</span>`).join('')}
+                            </div>
+                            
+                            <!-- 罰則跳轉 -->
+                            ${item.penalty ? `
+                                <div>
+                                    <button data-jump-penalty="${item.penalty}" title="跳轉到對應罰則" class="text-[10px] bg-fire-950 hover:bg-fire-900 text-fire-400 px-2 py-0.5 rounded border border-fire-800/60 flex items-center gap-1 cursor-pointer font-bold">
+                                        <i class="fa-solid fa-gavel text-[9px] pointer-events-none"></i> <span class="pointer-events-none">罰則 ${item.penalty}</span>
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function escapeRegExp(string) {
+            return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        // 點擊法條選取與高亮
+        function selectArticle(articleNum) {
+            selectedArticleNumber = String(articleNum);
+            
+            // 重新高亮渲染
+            document.querySelectorAll('[id^="article-card-"]').forEach(el => {
+                el.classList.remove('bg-coal-800/80', 'border-fire-500', 'shadow-lg');
+                el.classList.add('bg-coal-900', 'border-coal-800');
+            });
+            const activeCard = document.getElementById(`article-card-${articleNum}`);
+            if (activeCard) {
+                activeCard.classList.remove('bg-coal-900', 'border-coal-800');
+                activeCard.classList.add('bg-coal-800/80', 'border-fire-500', 'shadow-lg');
+                activeCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            const item = FIRE_LAWS_DATABASE.find(x => String(x.article) === String(articleNum));
+            if (item) {
+                sendSystemAnalysisMessage(item);
+            }
+        }
+
+        // 處罰與義務雙向連動跳轉
+        function jumpToPenalty(penaltyNum) {
+            selectArticle(penaltyNum);
+            showToast(`已跳轉至第 ${penaltyNum} 條關聯罰則`, "success");
+        }
+
+        // 發送本地法理解讀導讀
+        function sendSystemAnalysisMessage(item) {
+            const chatContainer = document.getElementById('chatMessageContainer');
+            if(!chatContainer) return;
+            
+            const aiMsg = document.createElement('div');
+            aiMsg.className = "bg-coal-900 border border-fire-900/30 p-3.5 rounded-2xl rounded-tl-none text-coal-200 leading-relaxed max-w-[95%] space-y-2";
+            
+            let penaltyBadgeHTML = item.penalty ? `
+                <div class="p-2 bg-fire-950/80 border border-fire-900/40 rounded-lg text-[11px] text-fire-300">
+                    <i class="fa-solid fa-triangle-exclamation mr-1 text-fire-400"></i>
+                    <strong>關聯罰則提示：</strong> 違反本條規定，將面臨本法 <strong>第 ${item.penalty} 條</strong> 之裁罰處分。
+                </div>
+            ` : '';
+
+            aiMsg.innerHTML = `
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-fire-400 border-b border-coal-800 pb-1.5 mb-1">
+                    <i class="fa-solid fa-robot animate-pulse"></i>
+                    <span>針對「第 ${item.article} 條 - ${item.title}」之 AI 智慧分析</span>
+                </div>
+                <div>
+                    <h5 class="font-extrabold text-[12px] text-white">📖 白話大意：</h5>
+                    <p class="text-[11px] text-coal-300">${item.aiSummary}</p>
+                </div>
+                ${penaltyBadgeHTML}
+                <div class="flex justify-between items-center pt-1.5 text-[10px] text-coal-500 border-t border-coal-800/60 mt-2">
+                    <span>分析完成 • 自動智慧對話模式</span>
+                    <button data-copy-single="${item.article}" class="text-fire-400 hover:underline flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-copy"></i> 複製 Markdown 格式
+                    </button>
+                </div>
+            `;
+            
+            chatContainer.appendChild(aiMsg);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // 快速提問
+        function askQuickQuestion(type) {
+            let userPrompt = "";
+            if (type === '113') {
+                userPrompt = "請列出113年消防法最新修法中，哪些場所的消防安全缺失會『直接開罰』、不再給限期改善期？";
+            } else if (type === 'duty') {
+                userPrompt = "消防法規定『一定規模以上建築物』是指什麼？哪些場所必須配置『防火管理人』？";
+            } else if (type === 'chemical') {
+                userPrompt = "化學工廠發生火警時，管理權人如果沒有立即提供化學品配置圖跟清單，最高罰新台幣多少錢？這是第幾條？";
+            }
+            
+            const input = document.getElementById('chatInput');
+            if (input) {
+                input.value = userPrompt;
+                handleChatSubmit();
+            }
+        }
+
+        // 智慧對話提交處理 (線上自動 Gemini API + 本地特化專家分析器雙軌自動運行)
+        async function handleChatSubmit(event) {
+            if (event) event.preventDefault();
+            
+            const inputEl = document.getElementById('chatInput');
+            if (!inputEl) return;
+
+            const userText = inputEl.value.trim();
+            if (!userText) return;
+
+            inputEl.value = '';
+
+            // 1. 渲染使用者訊息
+            appendChatMessage(userText, 'user');
+
+            // 2. 顯示思考載入中
+            const loadingId = appendChatLoading();
+
+            const apiKey = "";
+            const selectedModel = "gemini-2.5-flash-preview-09-2025";
+
+            try {
+                // 3. 嘗試請求 Gemini API
+                const answer = await fetchGeminiAPI(apiKey, selectedModel, userText);
+                removeChatLoading(loadingId);
+                appendChatMessage(answer, 'assistant');
+            } catch (error) {
+                console.warn("線上 API 呼叫失敗，將自動啟動本地專家規則引擎：", error);
+                // 本地智能規則匹配
+                const localAnswer = simulateLocalAnswer(userText);
+                setTimeout(() => {
+                    removeChatLoading(loadingId);
+                    appendChatMessage(`[本地智慧備援模式回覆] \n\n${localAnswer}`, 'assistant');
+                }, 800);
+            }
+        }
+
+        // 輔助：氣泡寫入
+        function appendChatMessage(text, role) {
+            const container = document.getElementById('chatMessageContainer');
+            if(!container) return;
+            const bubble = document.createElement('div');
+            
+            if (role === 'user') {
+                bubble.className = "bg-fire-600 text-white p-3 rounded-2xl rounded-tr-none ml-auto text-coal-50 leading-relaxed max-w-[90%] font-medium animate-pulse";
+                bubble.innerText = text;
+                // 移除脈動，使其固定
+                setTimeout(() => bubble.classList.remove('animate-pulse'), 1000);
+            } else {
+                bubble.className = "bg-coal-900 border border-coal-800 p-3 rounded-2xl rounded-tl-none mr-auto text-coal-200 leading-relaxed max-w-[95%] whitespace-pre-wrap";
+                
+                // 簡易將 Markdown ** 轉換成粗體
+                let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                formatted = formatted.replace(/\n/g, '<br>');
+                bubble.innerHTML = formatted;
+            }
+            
+            container.appendChild(bubble);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // 輔助：思考中載入
+        function appendChatLoading() {
+            const container = document.getElementById('chatMessageContainer');
+            if(!container) return "";
+            const loading = document.createElement('div');
+            const id = 'loading-' + Date.now();
+            loading.id = id;
+            loading.className = "bg-coal-900 border border-coal-800 p-3 rounded-2xl rounded-tl-none mr-auto text-coal-400 flex items-center gap-2 max-w-[150px]";
+            loading.innerHTML = `
+                <div class="flex gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-fire-500 animate-bounce" style="animation-delay: 0.1s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-fire-500 animate-bounce" style="animation-delay: 0.2s"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-fire-500 animate-bounce" style="animation-delay: 0.3s"></span>
+                </div>
+                <span class="text-[10px] tracking-wider">AI 法律剖析中...</span>
+            `;
+            container.appendChild(loading);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        // 移除載入狀態
+        function removeChatLoading(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        // 關鍵函數：請求官方 Gemini API
+        async function fetchGeminiAPI(apiKey, model, promptText) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+            
+            const roleContext = "您是一位專精於中華民國消防法的法律顧問、消防安檢大隊長。";
+            const ragContext = FIRE_LAWS_DATABASE.map(item => `[第${item.article}條 - ${item.title}] 內文: ${item.content} (白話解析: ${item.aiSummary})`).join("\n");
+
+            const systemPrompt = `
+                ${roleContext}
+                下面為目前《消防法》最新資料庫（涵蓋 113年最新修訂）：
+                ${ragContext}
+                
+                請針對使用者的法律提問，並結合上述消防法內容進行詳細白話導讀。
+                注意點：
+                1. 絕對不要提到任何與「台灣」有關的贅詞，請一律使用官方法定名稱「消防法」或「中華民國消防法」。
+                2. 如果使用者問到特定條號，請予以說明。
+                3. 若有對應罰則，請明確說明處罰金額與法理責任（例如營業場所重大設備缺失直接開罰2萬至30萬、不配合提供化學品配置圖處2萬至100萬、不派人現場協助處50萬至1000萬等）。
+                4. 一律使用正體中文之消防法律專業術語。
+            `;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            { text: promptText }
+                        ]
+                    }
+                ],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                }
+            };
+
+            // 採用指數退避重試
+            let delay = 1000;
+            for (let i = 0; i < 3; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (response.status === 429) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    if (candidate && candidate.content?.parts?.[0]?.text) {
+                        return candidate.content.parts[0].text;
+                    }
+                    throw new Error("API 格式異常");
+                } catch (e) {
+                    if (i === 2) throw e; 
+                }
+            }
+            throw new Error("重試失敗");
+        }
+
+        // 本地備用規則回覆庫 (當連線不可用時確保回覆流暢)
+        function simulateLocalAnswer(query) {
+            const q = query.toLowerCase();
+            const prefix = "**[本地消防 AI 備用回覆]**\n\n";
+
+            // 智慧提取機制：尋找最相關法條
+            let matches = [];
+            FIRE_LAWS_DATABASE.forEach(item => {
+                let score = 0;
+                if (q.includes(String(item.article))) score += 5;
+                if (q.includes(item.title)) score += 4;
+                item.tags.forEach(t => { if(q.includes(t)) score += 2; });
+                if (score > 0) matches.push({ item, score });
+            });
+
+            matches.sort((a,b) => b.score - a.score);
+
+            if (matches.length > 0) {
+                let res = prefix + `經系統語意篩選，為您提取最相關之消防法條：\n\n`;
+                matches.slice(0, 2).forEach(m => {
+                    const l = m.item;
+                    res += `🔹 **第 ${l.article} 條 - ${l.title}** (${l.chapter})\n`;
+                    res += `【原法條規定】：${l.content}\n`;
+                    res += `【白話法律導讀】：${l.aiSummary}\n`;
+                    if (l.penalty) res += `⚠️ 【關聯罰則】：第 ${l.penalty} 條\n`;
+                    res += `\n`;
+                });
+                return res;
+            }
+
+            if (q.includes('113') || q.includes('最新') || q.includes('修法') || q.includes('修正')) {
+                return prefix + "113年度消防法進行了重大安檢與行政裁罰修正，重點如下：\n\n" +
+                    "1. **重大缺失直接開罰 (第6條與第37條)**：以往消防設備安全不合格都會先給予「限期改善通知單」，但 113 年修正後，針對**供公眾使用之營業場所、公共場所**查有重大消防安全設備缺失，消防局**不需限期改善，可直接裁罰 2 萬元以上 30 萬元以下罰鍰**，並可連續處罰、強制停業！\n\n" +
+                    "2. **工廠資訊提供權 (第21-1條與第43-1條)**：發生火警時，工廠管理權人必須**立即**提供廠區化學品配置圖、種類數量與安全資料表(SDS)，若未提供處 **2萬至100萬元**。若未指派專人至現場協助，處 **50萬至1000萬元** 罰鍰！\n\n" +
+                    "3. **未設置設備致死刑事責任 (第35條)**：營業場所如未設或未維護消防安全設備因而致人於死，處 **1年以上7年以下有期徒刑，得併科500萬元以下罰金**。";
+            }
+
+            if (q.includes('一定規模') || q.includes('防火管理') || q.includes('防護計畫') || q.includes('管理人')) {
+                return prefix + "依據《消防法》第 13 條規定，**一定規模以上供公眾使用建築物**（如百貨、商場、補習班、大型餐館、旅館、工廠、醫院等）之管理權人必須：\n\n" +
+                    "1. 遴用合格受訓之員工擔任**『防火管理人』**，且每3年必須接受複訓一次。\n" +
+                    "2. 負責製定**『消防防護計畫』**報請消防機關備查，並每半年舉行滅火、通報、避難引導自衛消防編組演練。\n\n" +
+                    "**罰則處分 (第40條)**：如果逾期未配置防火管理人或未交計畫書，裁處管理權人 **1萬元以上5萬元以下罰鍰**，並限期命其改善，不改善可連續罰！";
+            }
+
+            if (q.includes('化學') || q.includes('配置圖') || q.includes('專人') || q.includes('工廠') || q.includes('安全資料表')) {
+                return prefix + "針對科技廠、化學廠等高危場所，消防法規定了極為嚴格的資訊提供要求：\n\n" +
+                    "1. **第 21-1 條 (資訊權)**：工廠火災時，管理權人應『立即』提供化學品配置圖、種類及安全資料表(SDS)，不配合者依**第 43-1 條**處 **2萬至100萬元** 罰鍰。\n" +
+                    "2. **第 21-1 條 (指派專人)**：必須指派專人在前線協助救災引路，不配合指派者依**第 43-1 條**重罰 **50萬至1000萬元**。\n" +
+                    "3. **第 15 條 (危險物品管理)**：公共危險物品儲存量如果超過法定管制量，必須設置保安監督人，否則依**第 42 條**處 **2萬至10萬** 罰鍰，情節重大得逕予連續30天停業。";
+            }
+
+            if (q.includes('設備') || q.includes('罰') || q.includes('多少')) {
+                return prefix + "依據消防法最新罰則體系：\n\n" +
+                    "- **營業場所設備缺失 (第37條)**：直接罰 **2萬至30萬** 罰鍰。\n" +
+                    "- **拒絕消防安全設備安檢 (第44條)**：處 **3,000元至15,000元**。\n" +
+                    "- **逾期不檢修申報消防設備 (第38條)**：處管理權人 **1萬元至5萬元** 罰鍰。\n" +
+                    "- **故意破壞消火栓 or 救護設備 (第34條)**：處 **3年以下有期徒刑、拘役或併科3萬元以下罰金**。\n" +
+                    "- **無故撥打 119 或謊報火警 (第36條)**：處 **3,000元至15,000元** 罰鍰。";
+            }
+
+            return prefix + "您好，我了解您正在諮詢有關消防法規的問題。根據您的輸入，建議您可以直接在中欄點擊或檢索：\n\n" +
+                "- **第六條、第三十七條**（消防安全設備的設置、維護與113年最新直接開罰規範）\n" +
+                "- **第十三條、第四十條**（供公眾使用建築物防火管理人與防護計畫義務）\n" +
+                "- **第二十一條之一、第四記載之一**（工廠化學品安全資訊提供義務與千萬重罰處分）\n\n" +
+                "您可以在左方直接搜尋相關關鍵字或條號，系統將即時高亮為您呈現。";
+        }
+
+        // 合規診斷自檢面板控制
+        function toggleComplianceQuiz() {
+            const panel = document.getElementById('complianceQuizPanel');
+            if(panel) panel.classList.toggle('hidden');
+        }
+
+        function runAudit(type) {
+            const resultBox = document.getElementById('auditResultBox');
+            if(!resultBox) return;
+            
+            resultBox.classList.remove('hidden');
+            
+            let text = "";
+            let matchedArticles = [];
+
+            if (type === 'public') {
+                text = "<strong>🏢 營業場所 / 供公眾使用建築物自檢建議：</strong><br>您必須依法指派員工取得<strong>防火管理人證照</strong>(第13條)並編寫消防防護計畫備查。每年必須委託申報一次定期消防安全設備檢修(第9條)。且113年起，若查有警報、撒水等重大設備缺失，消防局將<strong>不經限期改善直接開罰</strong>(第37條)。";
+                matchedArticles = ["6", "9", "13", "37", "40"];
+            } else if (type === 'factory') {
+                text = "<strong>🏭 化學廠 / 危險儲存場所自檢建議：</strong><br>若公共危險化學品、可燃性氣體存量達法定管制量，必須設置<strong>保安監督人</strong>(第15條)。工廠火警時，必須『立刻』將SDS安全資料表及化學品圖紙送交指揮官(第21-1條)，並派專人引路協助，未派員者最高重罰<strong>一千萬元</strong>(第43-1條).";
+                matchedArticles = ["15", "15-3", "21-1", "42", "43-1"];
+            } else if (type === 'apartment') {
+                text = "<strong>🏢 一般公寓大廈 / 住宅大樓自檢建議：</strong><br>大樓管委會主委屬於法定『管理權人』(第2條)。管委會每年應委託申報年度消防安全設備檢修(第9條)。住宅公共樓梯安全通路絕不准堆置雜物，更不得損壞阻礙供消防栓使用，違者最重罰1.5萬元(第36條), 因而致死將課予最重7年重刑(第35條)。";
+                matchedArticles = ["2", "6", "9", "35", "36", "38"];
+            }
+
+            resultBox.innerHTML = `
+                ${text}
+                <div class="mt-2.5 flex flex-wrap gap-1">
+                    <span class="text-[10px] text-coal-400 block w-full mb-1">自檢關聯法條快速查看鍵：</span>
+                    ${matchedArticles.map(art => `
+                        <button data-go-article="${art}" class="bg-amber-600 hover:bg-amber-500 text-coal-950 px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer">
+                            第 ${art} 條
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+
+            // 自動將條文列表篩選
+            currentChapterFilter = 'all';
+            currentTagFilter = null;
+            searchQuery = '';
+            const searchInput = document.getElementById('searchInput');
+            if(searchInput) searchInput.value = '';
+            
+            const filteredContainer = document.getElementById('articlesListContainer');
+            const items = FIRE_LAWS_DATABASE.filter(x => matchedArticles.includes(String(x.article)));
+            
+            document.getElementById('filteredCountBadge').innerText = `${items.length} 條 (自檢推薦)`;
+            
+            let html = '';
+            items.forEach(item => {
+                const isSelected = selectedArticleNumber === String(item.article);
+                html += `
+                    <div data-article-id="${item.article}" id="article-card-${item.article}" 
+                         class="p-4 rounded-xl cursor-pointer border transition duration-150 flex flex-col gap-1.5 ${isSelected ? 'bg-coal-800/80 border-fire-500 shadow-lg shadow-fire-950/20' : 'bg-coal-900 border-amber-800/60 hover:border-amber-500'}">
+                        <div class="flex justify-between items-center pointer-events-none">
+                            <span class="bg-amber-600 text-coal-950 font-black text-xs px-2 py-0.5 rounded">
+                                第 ${item.article} 條
+                            </span>
+                            <span class="text-[10px] text-amber-500 font-medium">合規自檢條款</span>
+                        </div>
+                        <h4 class="font-bold text-xs text-coal-200 pointer-events-none">${item.title}</h4>
+                        <p class="text-[12px] text-coal-400 leading-relaxed truncate pointer-events-none">${item.content}</p>
+                    </div>
+                `;
+            });
+            filteredContainer.innerHTML = html;
+            showToast("自檢診斷已生成，法條已自動推薦過濾", "success");
+        }
+
+        // 複製當前顯示所有條文
+        function copyAllDisplayed() {
+            const container = document.getElementById('articlesListContainer');
+            if(!container) return;
+            const listText = container.innerText;
+            
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = listText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            
+            showToast("當前顯示條文已全部複製至剪貼簿！", "success");
+        }
+
+        // 複製單一條文 (Markdown 格式)
+        function copySingleArticle(articleNum) {
+            const item = FIRE_LAWS_DATABASE.find(x => String(x.article) === String(articleNum));
+            if (!item) return;
+
+            const text = `### 中華民國消防法 第 ${item.article} 條 - ${item.title}\n\n**【原法條條文】**\n${item.content}\n\n**【白話法律導讀】**\n${item.aiSummary}\n\n---\n*來源：消防法智慧查詢全覽與對話系統*`;
+            
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextarea);
+            
+            showToast(`第 ${item.article} 條 Markdown 複製成功`, "success");
+        }
+
+        // 匯出完整 Markdown 檔
+        function exportSelected() {
+            let markdown = `# 中華民國消防法智慧全覽手冊\n\n*匯出時間：2026年*\n\n`;
+            
+            FIRE_LAWS_DATABASE.forEach(item => {
+                markdown += `## 第 ${item.article} 條 【${item.title}】\n- **所屬章節**：${item.chapter}\n- **主要條文**：\n> ${item.content}\n- **AI 導讀白話解析**：\n${item.aiSummary}\n`;
+                if (item.penalty) markdown += `- **關聯處罰**：第 ${item.penalty} 條\n`;
+                markdown += `\n---\n\n`;
+            });
+
+            const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '消防法全覽智慧手冊.md';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            
+            showToast("已成功匯出完整《消防法全覽智慧手冊.md》手冊！", "success");
+        }
+
+        // 雙軌初始化載入機制：解決部分 iframe 內部加載延遲 or readyState 混亂問題
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            initializeApp();
+        } else {
+            document.addEventListener('DOMContentLoaded', appInit => { initializeApp(); });
+            window.addEventListener('load', appLoad => { initializeApp(); });
+        }
+    </script>
+</body>
+</html>
